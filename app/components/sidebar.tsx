@@ -328,6 +328,23 @@ export function SideBar(props: { className?: string }) {
               />
             </div>
             <div className={styles["sidebar-action"]}>
+              <IconButton
+                icon={<DeleteIcon />}
+                text={shouldNarrow ? undefined : "Bersihkan"}
+                title="Hapus semua chat (mis. sisa tester) dan mulai dari satu chat kosong"
+                onClick={async () => {
+                  if (
+                    await showConfirm(
+                      "Hapus SEMUA chat di daftar ini? Chat yang sudah dihapus tidak bisa dikembalikan.",
+                    )
+                  ) {
+                    chatStore.clearSessions();
+                    navigate(Path.Chat);
+                  }
+                }}
+              />
+            </div>
+            <div className={styles["sidebar-action"]}>
               <Link to={Path.Settings}>
                 <IconButton
                   aria={Locale.Settings.Title}

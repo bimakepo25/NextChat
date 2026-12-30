@@ -43,6 +43,20 @@ const sortModelTable = (models: ReturnType<typeof collectModels>) =>
  * @param modelWithProvider model name with provider separated by last `@` char,
  * @returns [model, provider] tuple, if no `@` char found, provider is undefined
  */
+// Slot names in this fork are repurposed; show the real provider to the user.
+const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
+  OpenAI: "OpenRouter",
+  "302.AI": "Groq",
+  XAI: "Cloudflare",
+  DeepSeek: "NVIDIA NIM",
+  ChatGLM: "Z.AI",
+  Google: "Google",
+};
+export function providerDisplayName(providerName?: string): string {
+  if (!providerName) return "";
+  return PROVIDER_DISPLAY_NAMES[providerName] ?? providerName;
+}
+
 export function getModelProvider(modelWithProvider: string): [string, string?] {
   const [model, provider] = modelWithProvider.split(/@(?!.*@)/);
   return [model, provider];

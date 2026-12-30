@@ -7,7 +7,7 @@ import { ListItem, Select } from "./ui-lib";
 import { useAllModels } from "../utils/hooks";
 import { groupBy } from "lodash-es";
 import styles from "./model-config.module.scss";
-import { getModelProvider } from "../utils/model";
+import { getModelProvider, providerDisplayName } from "../utils/model";
 
 export function ModelConfigList(props: {
   modelConfig: ModelConfig;
@@ -39,7 +39,7 @@ export function ModelConfigList(props: {
           }}
         >
           {Object.keys(groupModels).map((providerName, index) => (
-            <optgroup label={providerName} key={index}>
+            <optgroup label={providerDisplayName(providerName)} key={index}>
               {groupModels[providerName].map((v, i) => (
                 <option value={`${v.name}@${v.provider?.providerName}`} key={i}>
                   {v.displayName}
@@ -49,6 +49,10 @@ export function ModelConfigList(props: {
           ))}
         </Select>
       </ListItem>
+      <details>
+        <summary style={{ cursor: "pointer", padding: "10px 0", opacity: 0.8 }}>
+          Pengaturan lanjutan (opsional) — biarkan saja kalau ragu
+        </summary>
       <ListItem
         title={Locale.Settings.Temperature.Title}
         subTitle={Locale.Settings.Temperature.SubTitle}
@@ -263,11 +267,12 @@ export function ModelConfigList(props: {
             .filter((v) => v.available)
             .map((v, i) => (
               <option value={`${v.name}@${v.provider?.providerName}`} key={i}>
-                {v.displayName}({v.provider?.providerName})
+                {v.displayName} ({providerDisplayName(v.provider?.providerName)})
               </option>
             ))}
         </Select>
       </ListItem>
+      </details>
     </>
   );
 }

@@ -121,7 +121,7 @@ import { createTTSPlayer } from "../utils/audio";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "../utils/ms_edge_tts";
 
 import { isEmpty } from "lodash-es";
-import { getModelProvider } from "../utils/model";
+import { getModelProvider, providerDisplayName } from "../utils/model";
 import { RealtimeChat } from "@/app/components/realtime-chat";
 import clsx from "clsx";
 import { getAvailableClientsCount, isMcpEnabled } from "../mcp/actions";
@@ -683,14 +683,24 @@ export function ChatActions(props: {
         {showModelSelector && (
           <Selector
             defaultSelectedValue={`${currentModel}@${currentProviderName}`}
-            items={models.map((m) => ({
-              title: `${m.displayName}${
-                m?.provider?.providerName
-                  ? " (" + m?.provider?.providerName + ")"
-                  : ""
-              }`,
-              value: `${m.name}@${m?.provider?.providerName}`,
-            }))}
+            items={[...models]
+              .sort((a, b) => {
+                const rank = (d: string) =>
+                  ["[Umum]", "[Cepat]", "[Reasoning]", "[Coding]", "[Vision]"].findIndex(
+                    (c) => d.startsWith(c),
+                  );
+                const ra = rank(a.displayName);
+                const rb = rank(b.displayName);
+                return (ra === -1 ? 99 : ra) - (rb === -1 ? 99 : rb);
+              })
+              .map((m) => ({
+                title: `${m.displayName}${
+                  m?.provider?.providerName
+                    ? " (" + providerDisplayName(m?.provider?.providerName) + ")"
+                    : ""
+                }`,
+                value: `${m.name}@${m?.provider?.providerName}`,
+              }))}
             onClose={() => setShowModelSelector(false)}
             onSelection={(s) => {
               if (s.length === 0) return;

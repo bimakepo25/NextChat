@@ -32,6 +32,7 @@ import Locale, { getLang } from "../locales";
 import { prettyObject } from "../utils/format";
 import { createPersistStore } from "../utils/store";
 import { estimateTokenLength } from "../utils/token";
+import { recordUsage } from "../utils/usage";
 import { ModelConfig, ModelType, useAppConfig } from "./config";
 import { useAccessStore } from "./access";
 import { collectModelsWithDefaultModel } from "../utils/model";
@@ -91,6 +92,7 @@ export interface ChatSession {
   lastUpdate: number;
   lastSummarizeIndex: number;
   clearContextIndex?: number;
+  archived?: boolean;
 
   mask: Mask;
 }
@@ -334,6 +336,16 @@ export const useChatStore = createPersistStore(
         get().selectSession(limit(i + delta));
       },
 
+      toggleArchiveSession(index: number) {
+        set((state) => {
+          const sessions = state.sessions.slice();
+          const target = sessions[index];
+          if (!target) return {};
+          sessions[index] = { ...target, archived: !target.archived };
+          return { sessions };
+        });
+      },
+
       deleteSession(index: number) {
         const deletingLastSession = get().sessions.length === 1;
         const deletedSession = get().sessions.at(index);
@@ -411,6 +423,9 @@ export const useChatStore = createPersistStore(
       ) {
         const session = get().currentSession();
         const modelConfig = session.mask.modelConfig;
+        if (!isMcpResponse) {
+          recordUsage(modelConfig.model, modelConfig.providerName);
+        }
 
         // MCP Response no need to fill template
         let mContent: string | MultimodalContent[] = isMcpResponse

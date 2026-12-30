@@ -214,6 +214,24 @@
   cursor: pointer;
 }
 
+.chat-item-archive {
+  position: absolute;
+  top: 0;
+  right: 26px;
+  transition: all ease 0.3s;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.chat-item:hover > .chat-item-archive {
+  opacity: 0.6;
+}
+
+.chat-item:hover > .chat-item-archive:hover {
+  opacity: 1;
+}
+
 .chat-item:hover > .chat-item-delete {
   opacity: 0.5;
   transform: translateX(-4px);

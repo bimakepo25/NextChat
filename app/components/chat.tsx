@@ -122,6 +122,7 @@ import { MsEdgeTTS, OUTPUT_FORMAT } from "../utils/ms_edge_tts";
 
 import { isEmpty } from "lodash-es";
 import { getModelProvider, providerDisplayName } from "../utils/model";
+import { usageToday, dailyLimitHint } from "../utils/usage";
 import { RealtimeChat } from "@/app/components/realtime-chat";
 import clsx from "clsx";
 import { getAvailableClientsCount, isMcpEnabled } from "../mcp/actions";
@@ -694,11 +695,23 @@ export function ChatActions(props: {
                 return (ra === -1 ? 99 : ra) - (rb === -1 ? 99 : rb);
               })
               .map((m) => ({
-                title: `${m.displayName}${
-                  m?.provider?.providerName
-                    ? " (" + providerDisplayName(m?.provider?.providerName) + ")"
-                    : ""
-                }`,
+                title: (() => {
+                  const used = usageToday(m.name, m?.provider?.providerName);
+                  const hint = dailyLimitHint(m.name);
+                  const usage =
+                    used > 0
+                      ? ` · hari ini ${used}×${hint ? `/±${hint}` : ""}`
+                      : hint
+                        ? ` · ±${hint}/hari`
+                        : "";
+                  return `${m.displayName}${
+                    m?.provider?.providerName
+                      ? " (" +
+                        providerDisplayName(m?.provider?.providerName) +
+                        ")"
+                      : ""
+                  }${usage}`;
+                })(),
                 value: `${m.name}@${m?.provider?.providerName}`,
               }))}
             onClose={() => setShowModelSelector(false)}

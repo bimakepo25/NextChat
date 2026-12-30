@@ -23,6 +23,8 @@ import clsx from "clsx";
 export function ChatItem(props: {
   onClick?: () => void;
   onDelete?: () => void;
+  onArchive?: () => void;
+  archived?: boolean;
   title: string;
   count: number;
   time: string;
@@ -87,6 +89,17 @@ export function ChatItem(props: {
           )}
 
           <div
+            className={styles["chat-item-archive"]}
+            title={props.archived ? "Kembalikan dari arsip" : "Arsipkan chat ini"}
+            onClickCapture={(e) => {
+              props.onArchive?.();
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+          >
+            {props.archived ? "↩" : "📦"}
+          </div>
+          <div
             className={styles["chat-item-delete"]}
             onClickCapture={(e) => {
               props.onDelete?.();
@@ -140,7 +153,10 @@ export function ChatList(props: { narrow?: boolean }) {
             ref={provided.innerRef}
             {...provided.droppableProps}
           >
-            {sessions.map((item, i) => (
+            {sessions
+              .map((item, i) => ({ item, i }))
+              .filter(({ item }) => !item.archived)
+              .map(({ item, i }) => (
               <ChatItem
                 title={item.topic}
                 time={new Date(item.lastUpdate).toLocaleString()}
@@ -161,10 +177,53 @@ export function ChatList(props: { narrow?: boolean }) {
                     chatStore.deleteSession(i);
                   }
                 }}
+                onArchive={() => chatStore.toggleArchiveSession(i)}
+                archived={item.archived}
                 narrow={props.narrow}
                 mask={item.mask}
               />
-            ))}
+              ))}
+            {sessions.some((item) => item.archived) && (
+              <details>
+                <summary
+                  style={{
+                    cursor: "pointer",
+                    padding: "8px 12px",
+                    opacity: 0.75,
+                    fontSize: 13,
+                  }}
+                >
+                  📦 Arsip ({sessions.filter((item) => item.archived).length})
+                </summary>
+                {sessions
+                  .map((item, i) => ({ item, i }))
+                  .filter(({ item }) => item.archived)
+                  .map(({ item, i }) => (
+                    <ChatItem
+                      title={item.topic}
+                      time={new Date(item.lastUpdate).toLocaleString()}
+                      count={item.messages.length}
+                      key={item.id}
+                      id={item.id}
+                      index={i}
+                      selected={i === selectedIndex}
+                      onClick={() => {
+                        navigate(Path.Chat);
+                        selectSession(i);
+                      }}
+                      onDelete={async () => {
+                        if (await showConfirm(Locale.Home.DeleteChat)) {
+                          chatStore.deleteSession(i);
+                        }
+                      }}
+                      onArchive={() => chatStore.toggleArchiveSession(i)}
+                      archived={item.archived}
+                      narrow={props.narrow}
+                      mask={item.mask}
+                    />
+                  ))}
+              </details>
+            )}
             {provided.placeholder}
           </div>
         )}

@@ -115,7 +115,7 @@ async function request(req: NextRequest) {
       typeof fetchOptions.body === "string" ? fetchOptions.body : "";
     const jsonBody = bodyText ? JSON.parse(bodyText) : {};
     const model: string = jsonBody?.model ?? "";
-    if (model.includes("flux")) {
+    if (model.includes("flux") || model === "flow-bridge") {
       const messages = jsonBody?.messages ?? [];
       const lastUser = [...messages].reverse().find((m: any) => m.role === "user");
       const prompt =
@@ -125,20 +125,38 @@ async function request(req: NextRequest) {
               .filter((c: any) => c.type === "text")
               .map((c: any) => c.text)
               .join(" ");
+      const isFlow = model === "flow-bridge";
+      const bridgeUrl = process.env.FLOW_BRIDGE_URL;
+      if (isFlow && !bridgeUrl) {
+        return NextResponse.json(
+          { error: true, message: "Jembatan Flow belum terhubung. Jalankan flow-bridge di PC lalu set FLOW_BRIDGE_URL dan FLOW_BRIDGE_TOKEN di Vercel." },
+          { status: 503 },
+        );
+      }
       const runBase = baseUrl.replace(/\/v1$/, "");
-      const cfRes = await fetch(`${runBase}/run/${model}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${serverConfig.xaiApiKey}`,
-        },
-        body: JSON.stringify({ prompt, steps: 4 }),
-        signal: controller.signal,
-      });
+      const cfRes = isFlow
+        ? await fetch(`${bridgeUrl!.replace(/\/$/, "")}/generate`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${process.env.FLOW_BRIDGE_TOKEN ?? ""}`,
+            },
+            body: JSON.stringify({ prompt }),
+            signal: controller.signal,
+          })
+        : await fetch(`${runBase}/run/${model}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${serverConfig.xaiApiKey}`,
+            },
+            body: JSON.stringify({ prompt, steps: 4 }),
+            signal: controller.signal,
+          });
       if (!cfRes.ok) {
         const errText = await cfRes.text();
         return NextResponse.json(
-          { error: true, message: `Cloudflare image error ${cfRes.status}: ${errText.slice(0, 300)}` },
+          { error: true, message: `${isFlow ? "Flow bridge" : "Cloudflare"} image error ${cfRes.status}: ${errText.slice(0, 300)}` },
           { status: cfRes.status },
         );
       }

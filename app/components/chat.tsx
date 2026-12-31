@@ -1993,7 +1993,14 @@ function _Chat() {
                           <div className={styles["chat-message-item"]}>
                             <Markdown
                               key={message.streaming ? "loading" : "done"}
-                              content={getMessageTextContent(message)}
+                              content={
+                                message.streaming &&
+                                message.content.length === 0 &&
+                                (message.model?.includes("flux") ||
+                                  message.model === "flow-bridge")
+                                  ? "🎨 **Sedang membuat gambar…**\n\n![loading](data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='80'%3E%3Ccircle cx='40' cy='40' r='14' fill='%234285f4'%3E%3Canimate attributeName='cy' values='40;20;40' dur='0.9s' repeatCount='indefinite'/%3E%3C/circle%3E%3Ccircle cx='120' cy='40' r='14' fill='%23ea4335'%3E%3Canimate attributeName='cy' values='40;20;40' dur='0.9s' begin='0.2s' repeatCount='indefinite'/%3E%3C/circle%3E%3Ccircle cx='200' cy='40' r='14' fill='%23fbbc05'%3E%3Canimate attributeName='cy' values='40;20;40' dur='0.9s' begin='0.4s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E)\n\nPermintaanmu sedang berjalan, tunggu sebentar ya."
+                                  : getMessageTextContent(message)
+                              }
                               loading={
                                 (message.preview || message.streaming) &&
                                 message.content.length === 0 &&

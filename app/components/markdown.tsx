@@ -286,6 +286,38 @@ function _MarkDownContent(props: { content: string }) {
         ],
       ]}
       components={{
+        img: (imgProps) => {
+          const src = imgProps.src || "";
+          if (!src.startsWith("data:image")) {
+            // eslint-disable-next-line @next/next/no-img-element
+            return <img {...imgProps} alt={imgProps.alt || ""} />;
+          }
+          const download = () => {
+            const a = document.createElement("a");
+            a.href = src;
+            a.download = `nextchat-gambar-${Date.now()}.png`;
+            a.click();
+          };
+          return (
+            <span style={{ display: "block" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img {...imgProps} alt={imgProps.alt || ""} style={{ maxWidth: "100%", borderRadius: 8 }} />
+              <span style={{ display: "flex", gap: 8, marginTop: 6 }}>
+                <button onClick={download} style={{ cursor: "pointer" }}>⬇ Unduh PNG</button>
+                <button
+                  onClick={() => {
+                    download();
+                    window.open("https://drive.google.com/drive/my-drive", "_blank");
+                  }}
+                  style={{ cursor: "pointer" }}
+                  title="Gambar diunduh, lalu Drive dibuka untuk unggah"
+                >
+                  ☁ Simpan ke Drive
+                </button>
+              </span>
+            </span>
+          );
+        },
         pre: PreCode,
         code: CustomCode,
         p: (pProps) => <p {...pProps} dir="auto" />,

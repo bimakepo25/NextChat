@@ -687,7 +687,7 @@ export function ChatActions(props: {
             items={[...models]
               .sort((a, b) => {
                 const rank = (d: string) =>
-                  ["[Umum]", "[Cepat]", "[Reasoning]", "[Coding]", "[Vision]"].findIndex(
+                  ["[Umum]", "[Cepat]", "[Reasoning]", "[Coding]", "[Vision]", "[Gambar]"].findIndex(
                     (c) => d.startsWith(c),
                   );
                 const ra = rank(a.displayName);

@@ -65,4 +65,11 @@ export const ID_MASKS: BuiltinMask[] = [
     context: [{ id: "id-anak-0", role: "system", date: "", content: "Kamu membantu orang tua merancang aktivitas belajar untuk anak usia 4 tahun yang suka astronot dan belajar dalam Bahasa Inggris di sekolah, serta sedang dikenalkan Bahasa Mandarin. Beri ide yang visual, coret-warna, langkah kecil, aman, dan bisa dicetak. Jelaskan cara mainnya singkat untuk orang tua dalam Bahasa Indonesia; teks untuk anak dalam Bahasa Inggris sederhana." }],
     modelConfig: { model: "gemini-3.8-flash", providerName: "Google" as any, temperature: 0.7 },
   },
+  {
+    ...base,
+    avatar: "1f3a8",
+    name: "Buat Gambar",
+    context: [{ id: "id-buatgambar-0", role: "system", date: "", content: "Kamu model pembuat gambar. Setiap pesan pengguna adalah prompt gambar; hasilkan gambarnya." }],
+    modelConfig: { model: "@cf/black-forest-labs/flux-1-schnell", providerName: "XAI" as any, temperature: 0.7 },
+  },
 ];

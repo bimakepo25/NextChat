@@ -108,6 +108,67 @@ async function request(req: NextRequest) {
       console.error(`[XAI] filter`, e);
     }
   }
+  // Generate gambar: model FLUX di Cloudflare Workers AI (slot XAI di fork ini).
+  // Panggil endpoint /ai/run/<model>, kembalikan gambar sebagai markdown di chat.
+  try {
+    const bodyText =
+      typeof fetchOptions.body === "string" ? fetchOptions.body : "";
+    const jsonBody = bodyText ? JSON.parse(bodyText) : {};
+    const model: string = jsonBody?.model ?? "";
+    if (model.includes("flux")) {
+      const messages = jsonBody?.messages ?? [];
+      const lastUser = [...messages].reverse().find((m: any) => m.role === "user");
+      const prompt =
+        typeof lastUser?.content === "string"
+          ? lastUser.content
+          : (lastUser?.content ?? [])
+              .filter((c: any) => c.type === "text")
+              .map((c: any) => c.text)
+              .join(" ");
+      const runBase = baseUrl.replace(/\/v1$/, "");
+      const cfRes = await fetch(`${runBase}/run/${model}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${serverConfig.xaiApiKey}`,
+        },
+        body: JSON.stringify({ prompt, steps: 4 }),
+        signal: controller.signal,
+      });
+      if (!cfRes.ok) {
+        const errText = await cfRes.text();
+        return NextResponse.json(
+          { error: true, message: `Cloudflare image error ${cfRes.status}: ${errText.slice(0, 300)}` },
+          { status: cfRes.status },
+        );
+      }
+      const ct = cfRes.headers.get("content-type") ?? "";
+      let b64 = "";
+      if (ct.includes("application/json")) {
+        const data: any = await cfRes.json();
+        b64 = data?.result?.image ?? data?.image ?? "";
+      } else {
+        const buf = Buffer.from(await cfRes.arrayBuffer());
+        b64 = buf.toString("base64");
+      }
+      if (!b64) {
+        return NextResponse.json(
+          { error: true, message: "Cloudflare tidak mengembalikan gambar" },
+          { status: 502 },
+        );
+      }
+      const content = `![Hasil gambar](data:image/png;base64,${b64})\n\nPrompt: ${prompt}`;
+      const sse =
+        `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n` +
+        `data: [DONE]\n\n`;
+      return new Response(sse, {
+        headers: { "Content-Type": "text/event-stream", "X-Accel-Buffering": "no" },
+      });
+    }
+  } catch (e) {
+    console.error("[XAI image]", e);
+    return NextResponse.json(prettyObject(e), { status: 500 });
+  }
   try {
     const res = await fetch(fetchUrl, fetchOptions);
 
